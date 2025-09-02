@@ -1,0 +1,280 @@
+{% extends 'workouts/base.html' %}
+
+{% block title %}{{ exercise|title }} Analysis - AI Workout Assistant{% endblock %}
+
+{% block content %}
+<div class="analysis-container">
+    <div class="page-header">
+        <h2>📊 {{ exercise|title }} Analysis</h2>
+        <p>Detailed progress analysis and recommendations</p>
+        <a href="{% url 'workouts:chat' %}" class="btn btn-secondary">← Back to Chat</a>
+    </div>
+    
+    {% if analysis %}
+        <div class="analysis-summary">
+            <div class="summary-card">
+                <h3>📈 Progress Summary</h3>
+                <div class="summary-content">
+                    <p>{{ analysis.message }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="analysis-stats">
+            <div class="stat-card">
+                <h3>Total Workouts</h3>
+                <div class="stat-number">{{ analysis.total_workouts }}</div>
+                <div class="stat-period">Last {{ analysis.period_days }} days</div>
+            </div>
+            
+            <div class="stat-card">
+                <h3>Average Weight</h3>
+                <div class="stat-number">{{ analysis.average_weight }}kg</div>
+                <div class="stat-label">Per workout</div>
+            </div>
+            
+            <div class="stat-card">
+                <h3>Average Reps</h3>
+                <div class="stat-number">{{ analysis.average_reps }}</div>
+                <div class="stat-label">Per set</div>
+            </div>
+            
+            <div class="stat-card">
+                <h3>Trend</h3>
+                <div class="stat-trend {{ analysis.trend }}">
+                    {% if analysis.trend == 'increasing' %}
+                        📈 Increasing
+                    {% elif analysis.trend == 'plateaued' %}
+                        ➡️ Plateaued
+                    {% elif analysis.trend == 'decreasing' %}
+                        📉 Decreasing
+                    {% else %}
+                        ❓ Unknown
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        {% if analysis.recommendations %}
+        <div class="recommendations-section">
+            <h3>💡 AI Recommendations</h3>
+            <div class="recommendations-grid">
+                {% for recommendation in analysis.recommendations %}
+                <div class="recommendation-card">
+                    <div class="recommendation-number">{{ forloop.counter }}</div>
+                    <div class="recommendation-text">{{ recommendation }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="action-buttons">
+            <a href="{% url 'workouts:chat' %}" class="btn">💬 Ask More Questions</a>
+            <a href="{% url 'workouts:workout_list' %}" class="btn btn-secondary">📊 View All Workouts</a>
+        </div>
+        
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📊</div>
+            <h3>No Analysis Available</h3>
+            <p>No workout data found for {{ exercise }} in the specified time period.</p>
+            <a href="{% url 'workouts:chat' %}" class="btn">Log a Workout</a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.analysis-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.page-header h2 {
+    color: #667eea;
+    margin-bottom: 10px;
+}
+
+.page-header p {
+    color: #6c757d;
+    margin-bottom: 20px;
+}
+
+.analysis-summary {
+    margin-bottom: 30px;
+}
+
+.summary-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-left: 5px solid #667eea;
+}
+
+.summary-card h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+}
+
+.summary-content p {
+    line-height: 1.6;
+    color: #333;
+    font-size: 1.1rem;
+}
+
+.analysis-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-left: 5px solid #667eea;
+}
+
+.stat-card h3 {
+    color: #6c757d;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #667eea;
+    margin-bottom: 5px;
+}
+
+.stat-period, .stat-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.stat-trend {
+    font-size: 1.2rem;
+    font-weight: bold;
+    padding: 8px 15px;
+    border-radius: 20px;
+    display: inline-block;
+}
+
+.stat-trend.increasing {
+    background: #d4edda;
+    color: #155724;
+}
+
+.stat-trend.plateaued {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.stat-trend.decreasing {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.recommendations-section {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.recommendations-section h3 {
+    color: #667eea;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.recommendations-grid {
+    display: grid;
+    gap: 15px;
+}
+
+.recommendation-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border-left: 4px solid #667eea;
+}
+
+.recommendation-number {
+    background: #667eea;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.recommendation-text {
+    line-height: 1.5;
+    color: #333;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+}
+
+.empty-state h3 {
+    color: #6c757d;
+    margin-bottom: 15px;
+}
+
+.empty-state p {
+    color: #6c757d;
+    margin-bottom: 30px;
+}
+
+@media (max-width: 768px) {
+    .analysis-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .recommendation-card {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}

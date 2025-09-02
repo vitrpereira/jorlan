@@ -1,0 +1,334 @@
+{% extends 'workouts/base.html' %}
+
+{% block title %}Chat - AI Workout Assistant{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <div class="chat-header">
+        <h2>💬 Workout Chat</h2>
+        <p>Describe your workouts in natural language and get AI-powered insights!</p>
+    </div>
+    
+    <div class="chat-messages" id="chatMessages">
+        <!-- Messages will be populated here -->
+    </div>
+    
+    <div class="chat-input-container">
+        <div class="input-group">
+            <input type="text" id="messageInput" placeholder="e.g., 'Bench press 60kg x8, felt easy'" class="message-input">
+            <button onclick="sendMessage()" class="btn send-btn">Send</button>
+        </div>
+        <div class="quick-actions">
+            <button onclick="showHelp()" class="btn btn-secondary">Help</button>
+            <button onclick="showHistory()" class="btn btn-secondary">History</button>
+            <button onclick="showSummary()" class="btn btn-secondary">Summary</button>
+        </div>
+    </div>
+    
+    <div class="help-section" id="helpSection" style="display: none;">
+        <h3>🤖 How to use the Workout Assistant</h3>
+        <div class="help-content">
+            {{ help_message|linebreaks }}
+        </div>
+    </div>
+</div>
+
+<style>
+.chat-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.chat-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.chat-header h2 {
+    color: #667eea;
+    margin-bottom: 10px;
+}
+
+.chat-messages {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 400px;
+    max-height: 500px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    border: 2px solid #e9ecef;
+}
+
+.message {
+    margin-bottom: 15px;
+    padding: 15px;
+    border-radius: 15px;
+    max-width: 80%;
+}
+
+.message.user {
+    background: #667eea;
+    color: white;
+    margin-left: auto;
+    text-align: right;
+}
+
+.message.assistant {
+    background: white;
+    border: 2px solid #e9ecef;
+    color: #333;
+}
+
+.message-time {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin-top: 5px;
+}
+
+.chat-input-container {
+    margin-bottom: 20px;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.message-input {
+    flex: 1;
+    padding: 15px;
+    border: 2px solid #e9ecef;
+    border-radius: 25px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s ease;
+}
+
+.message-input:focus {
+    border-color: #667eea;
+}
+
+.send-btn {
+    padding: 15px 30px;
+    white-space: nowrap;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.quick-actions .btn {
+    padding: 10px 20px;
+    font-size: 0.9rem;
+}
+
+.help-section {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    margin-top: 20px;
+    border: 2px solid #e9ecef;
+}
+
+.help-section h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+}
+
+.help-content {
+    line-height: 1.6;
+}
+
+.workout-history {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-top: 20px;
+    border: 2px solid #e9ecef;
+}
+
+.workout-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.workout-item:last-child {
+    border-bottom: none;
+}
+
+.workout-info {
+    flex: 1;
+}
+
+.workout-stats {
+    display: flex;
+    gap: 15px;
+}
+
+.stat {
+    background: #f8f9fa;
+    padding: 5px 12px;
+    border-radius: 15px;
+    font-size: 0.9rem;
+}
+
+.loading {
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.error {
+    color: #dc3545;
+    font-weight: bold;
+}
+</style>
+
+<script>
+let messageId = 0;
+
+// Initialize chat with welcome message
+document.addEventListener('DOMContentLoaded', function() {
+    addMessage('assistant', '🤖 Welcome! I\'m your AI workout assistant. Describe your workouts in natural language or ask for analysis. Type "help" to see what I can do!');
+    
+    // Load recent workout history
+    loadWorkoutHistory();
+});
+
+function addMessage(sender, text) {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}`;
+    
+    const now = new Date();
+    const timeString = now.toLocaleTimeString();
+    
+    messageDiv.innerHTML = `
+        <div>${text}</div>
+        <div class="message-time">${timeString}</div>
+    `;
+    
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to chat
+    addMessage('user', message);
+    
+    // Clear input
+    input.value = '';
+    
+    // Show loading message
+    const loadingId = addMessage('assistant', '<div class="loading">🤖 Thinking...</div>');
+    
+    // Send to backend
+    fetch('{% url "workouts:process_message" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Remove loading message
+        const loadingMessage = document.querySelector('.loading').parentElement.parentElement;
+        loadingMessage.remove();
+        
+        if (data.success) {
+            // Add assistant response
+            addMessage('assistant', data.response);
+            
+            // Update workout history if available
+            if (data.history) {
+                updateWorkoutHistory(data.history);
+            }
+        } else {
+            addMessage('assistant', `❌ Error: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        // Remove loading message
+        const loadingMessage = document.querySelector('.loading').parentElement.parentElement;
+        loadingMessage.remove();
+        
+        addMessage('assistant', `❌ Error: ${error.message}`);
+    });
+}
+
+function loadWorkoutHistory() {
+    const history = {{ history|safe }};
+    updateWorkoutHistory(history);
+}
+
+function updateWorkoutHistory(history) {
+    const chatMessages = document.getElementById('chatMessages');
+    
+    // Remove existing history section
+    const existingHistory = document.querySelector('.workout-history');
+    if (existingHistory) {
+        existingHistory.remove();
+    }
+    
+    if (history && history.length > 0) {
+        const historyDiv = document.createElement('div');
+        historyDiv.className = 'workout-history';
+        historyDiv.innerHTML = `
+            <h3>📚 Recent Workouts</h3>
+            ${history.map(workout => `
+                <div class="workout-item">
+                    <div class="workout-info">
+                        <strong>${workout.exercise}</strong>
+                        <div class="workout-stats">
+                            <span class="stat">${workout.weight}kg</span>
+                            <span class="stat">x${workout.reps}</span>
+                            <span class="stat">${workout.date}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        `;
+        
+        chatMessages.appendChild(historyDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+}
+
+function showHelp() {
+    const helpSection = document.getElementById('helpSection');
+    helpSection.style.display = helpSection.style.display === 'none' ? 'block' : 'none';
+}
+
+function showHistory() {
+    // History is already shown in the chat
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function showSummary() {
+    // This would typically make an API call to get summary
+    addMessage('assistant', '📊 Use the navigation to view your workout summary and analysis!');
+}
+
+// Handle Enter key in input
+document.getElementById('messageInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        sendMessage();
+    }
+});
+</script>
+{% endblock %}

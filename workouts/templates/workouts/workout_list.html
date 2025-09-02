@@ -1,0 +1,353 @@
+{% extends 'workouts/base.html' %}
+
+{% block title %}Workouts - AI Workout Assistant{% endblock %}
+
+{% block content %}
+<div class="workout-list-container">
+    <div class="page-header">
+        <h2>📊 All Workouts</h2>
+        <p>Complete history of your logged workouts</p>
+    </div>
+    
+    {% if workouts %}
+        <div class="workout-filters">
+            <input type="text" id="exerciseFilter" placeholder="Filter by exercise..." class="filter-input">
+            <select id="sortOrder" class="filter-select">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="exercise">By Exercise</option>
+                <option value="weight">By Weight</option>
+            </select>
+        </div>
+        
+        <div class="workout-stats-summary">
+            <div class="stat-card">
+                <h3>Total Workouts</h3>
+                <div class="stat-number">{{ workouts|length }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Unique Exercises</h3>
+                <div class="stat-number">{{ workouts|dictsort:"exercise"|length }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Volume</h3>
+                <div class="stat-number">
+                    {% for workout in workouts %}
+                        {% if forloop.first %}
+                            {% widthratio workout.weight workout.reps 1 %}
+                        {% else %}
+                            + {% widthratio workout.weight workout.reps 1 %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="workouts-grid" id="workoutsGrid">
+            {% for workout in workouts %}
+            <div class="workout-card" data-exercise="{{ workout.exercise|lower }}">
+                <div class="workout-header">
+                    <h3>{{ workout.exercise|title }}</h3>
+                    <span class="workout-date">{{ workout.get_formatted_date }}</span>
+                </div>
+                
+                <div class="workout-stats">
+                    <div class="stat">
+                        <span class="stat-label">Weight:</span>
+                        <span class="stat-value">{{ workout.weight }}kg</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Reps:</span>
+                        <span class="stat-value">{{ workout.reps }}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Volume:</span>
+                        <span class="stat-value">{{ workout.weight|floatformat:1 }}kg × {{ workout.reps }}</span>
+                    </div>
+                </div>
+                
+                {% if workout.feedback %}
+                <div class="workout-feedback">
+                    <strong>Feedback:</strong> {{ workout.feedback }}
+                </div>
+                {% endif %}
+                
+                <div class="workout-actions">
+                    {% if workout.exercise %}
+                        <a href="{% url 'workouts:exercise_analysis' workout.exercise %}" class="btn btn-secondary">Analyze</a>
+                    {% else %}
+                        <span class="btn btn-secondary" style="opacity: 0.5; cursor: not-allowed;">Analyze</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="no-results" id="noResults" style="display: none;">
+            <p>No workouts match your filter criteria.</p>
+        </div>
+        
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🏋️‍♂️</div>
+            <h3>No Workouts Yet</h3>
+            <p>Start tracking your progress by logging your first workout!</p>
+            <a href="{% url 'workouts:chat' %}" class="btn">Start Chatting</a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.workout-list-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.page-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.page-header h2 {
+    color: #667eea;
+    margin-bottom: 10px;
+}
+
+.workout-filters {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.filter-input, .filter-select {
+    padding: 12px 20px;
+    border: 2px solid #e9ecef;
+    border-radius: 25px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s ease;
+}
+
+.filter-input:focus, .filter-select:focus {
+    border-color: #667eea;
+}
+
+.workout-stats-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-left: 5px solid #667eea;
+}
+
+.stat-card h3 {
+    color: #6c757d;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.workouts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 20px;
+}
+
+.workout-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-left: 5px solid #667eea;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.workout-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+}
+
+.workout-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.workout-header h3 {
+    color: #667eea;
+    margin: 0;
+}
+
+.workout-date {
+    font-size: 0.9rem;
+    color: #6c757d;
+    background: #f8f9fa;
+    padding: 5px 12px;
+    border-radius: 15px;
+}
+
+.workout-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.stat {
+    text-align: center;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.stat-label {
+    display: block;
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    display: block;
+    font-weight: bold;
+    color: #333;
+}
+
+.workout-feedback {
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+}
+
+.workout-actions {
+    text-align: center;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+}
+
+.empty-state h3 {
+    color: #6c757d;
+    margin-bottom: 15px;
+}
+
+.empty-state p {
+    color: #6c757d;
+    margin-bottom: 30px;
+}
+
+.no-results {
+    text-align: center;
+    padding: 40px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+@media (max-width: 768px) {
+    .workout-filters {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .workouts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .workout-stats {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const exerciseFilter = document.getElementById('exerciseFilter');
+    const sortOrder = document.getElementById('sortOrder');
+    const workoutsGrid = document.getElementById('workoutsGrid');
+    const noResults = document.getElementById('noResults');
+    
+    // Filter and sort functionality
+    function filterAndSortWorkouts() {
+        const filterValue = exerciseFilter.value.toLowerCase();
+        const sortValue = sortOrder.value;
+        
+        const workoutCards = workoutsGrid.querySelectorAll('.workout-card');
+        let visibleCount = 0;
+        
+        workoutCards.forEach(card => {
+            const exercise = card.dataset.exercise;
+            const matchesFilter = exercise.includes(filterValue);
+            
+            if (matchesFilter) {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Show/hide no results message
+        if (visibleCount === 0) {
+            noResults.style.display = 'block';
+        } else {
+            noResults.style.display = 'none';
+        }
+        
+        // Sort workouts
+        const workoutArray = Array.from(workoutCards);
+        workoutArray.sort((a, b) => {
+            if (sortValue === 'newest') {
+                return new Date(b.querySelector('.workout-date').textContent) - 
+                       new Date(a.querySelector('.workout-date').textContent);
+            } else if (sortValue === 'oldest') {
+                return new Date(a.querySelector('.workout-date').textContent) - 
+                       new Date(b.querySelector('.workout-date').textContent);
+            } else if (sortValue === 'exercise') {
+                return a.dataset.exercise.localeCompare(b.dataset.exercise);
+            } else if (sortValue === 'weight') {
+                const weightA = parseFloat(a.querySelector('.stat-value').textContent);
+                const weightB = parseFloat(b.querySelector('.stat-value').textContent);
+                return weightB - weightA;
+            }
+        });
+        
+        // Reorder in DOM
+        workoutArray.forEach(card => {
+            workoutsGrid.appendChild(card);
+        });
+    }
+    
+    // Event listeners
+    exerciseFilter.addEventListener('input', filterAndSortWorkouts);
+    sortOrder.addEventListener('change', filterAndSortWorkouts);
+});
+</script>
+{% endblock %}
